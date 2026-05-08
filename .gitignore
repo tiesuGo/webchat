@@ -1,0 +1,15 @@
+node_modules/
+npm-debug.log*
+.env
+.env.local
+.env.*.local
+.DS_Store
+*.log
+coverage/
+.vscode/
+.idea/
+
+# Next.js
+.next/
+out/
+*.tsbuildinfo

@@ -1,0 +1,377 @@
+:root {
+  --bg: #0f1115;
+  --panel: #161a22;
+  --panel-2: #1d222c;
+  --text: #e6e8ec;
+  --muted: #8b93a7;
+  --accent: #4f8cff;
+  --accent-fg: #ffffff;
+  --system: #a0a7b8;
+  --danger: #e05c5c;
+  --border: #2a3040;
+  --radius: 8px;
+  --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen,
+    Ubuntu, Cantarell, "Helvetica Neue", Arial, "Noto Sans", sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: var(--font);
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.4;
+  -webkit-font-smoothing: antialiased;
+}
+
+button {
+  background: var(--accent);
+  color: var(--accent-fg);
+  border: 0;
+  border-radius: var(--radius);
+  padding: 10px 14px;
+  font-size: 15px;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+button:hover {
+  filter: brightness(1.08);
+}
+
+/* Connection banner */
+.connection-banner {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 10;
+  padding: 8px 12px;
+  background: var(--danger);
+  color: #fff;
+  text-align: center;
+  font-size: 14px;
+}
+
+/* Login card */
+.login-view {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.login-card {
+  width: 100%;
+  max-width: 360px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 24px;
+}
+
+.login-card h1 {
+  margin: 0 0 4px;
+  font-size: 24px;
+}
+
+.login-card .tagline {
+  margin: 0 0 16px;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.login-card form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.login-card label {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.login-card input,
+.composer input {
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  color: var(--text);
+  border-radius: var(--radius);
+  padding: 10px 12px;
+  font-size: 15px;
+  font-family: inherit;
+  outline: none;
+}
+
+.login-card input:focus,
+.composer input:focus {
+  border-color: var(--accent);
+}
+
+.login-card button {
+  margin-top: 8px;
+}
+
+/* Chat shell (grid) */
+.chat-shell {
+  display: grid;
+  height: 100vh;
+  grid-template-columns: 1fr 220px;
+  grid-template-rows: auto 1fr auto auto;
+  grid-template-areas:
+    "header   header"
+    "messages users"
+    "typing   users"
+    "composer composer";
+}
+
+.chat-header {
+  grid-area: header;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--border);
+}
+
+.chat-header .chat-meta {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  flex-wrap: wrap;
+  font-size: 14px;
+}
+
+.chat-header .label {
+  color: var(--muted);
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.chat-header .sep {
+  color: var(--muted);
+}
+
+.leave-btn {
+  background: transparent;
+  color: var(--text);
+  border: 1px solid var(--border);
+}
+
+.users-panel {
+  grid-area: users;
+  background: var(--panel);
+  border-left: 1px solid var(--border);
+  padding: 12px 14px;
+  overflow-y: auto;
+}
+
+.users-panel h2 {
+  margin: 0 0 8px;
+  font-size: 12px;
+  text-transform: uppercase;
+  color: var(--muted);
+  letter-spacing: 0.06em;
+}
+
+.users-panel ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.users-panel li {
+  font-size: 14px;
+  padding: 4px 6px;
+  border-radius: 6px;
+  background: var(--panel-2);
+}
+
+.messages {
+  grid-area: messages;
+  overflow-y: auto;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 0;
+}
+
+.typing-indicator {
+  grid-area: typing;
+  min-height: 20px;
+  padding: 2px 14px 6px;
+  font-size: 12px;
+  color: var(--muted);
+  font-style: italic;
+}
+
+.composer {
+  grid-area: composer;
+  padding: 10px 12px;
+  background: var(--panel);
+  border-top: 1px solid var(--border);
+}
+
+.composer form {
+  display: flex;
+  gap: 8px;
+}
+
+.composer input {
+  flex: 1;
+}
+
+/* Message bubbles */
+.msg {
+  display: flex;
+  flex-direction: column;
+  max-width: 80%;
+  padding: 6px 10px;
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  align-self: flex-start;
+  word-wrap: break-word;
+  overflow-wrap: anywhere;
+}
+
+.msg .user {
+  font-weight: 700;
+  font-size: 12px;
+  color: var(--muted);
+  margin-bottom: 2px;
+}
+
+.msg .text {
+  font-size: 15px;
+  white-space: pre-wrap;
+}
+
+.msg .ts {
+  font-size: 10px;
+  color: var(--muted);
+  margin-top: 2px;
+}
+
+.msg.self {
+  align-self: flex-end;
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-fg);
+}
+
+.msg.self .user,
+.msg.self .ts {
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.msg.system {
+  align-self: center;
+  background: transparent;
+  border: 0;
+  font-style: italic;
+  color: var(--system);
+  font-size: 13px;
+  text-align: center;
+  max-width: 100%;
+}
+
+/* Narrow screens: stack users below messages */
+@media (max-width: 640px) {
+  .chat-shell {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto 1fr auto auto auto;
+    grid-template-areas:
+      "header"
+      "messages"
+      "typing"
+      "users"
+      "composer";
+  }
+
+  .users-panel {
+    border-left: 0;
+    border-top: 1px solid var(--border);
+    max-height: 120px;
+  }
+
+  .users-panel ul {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+
+  .users-panel li {
+    font-size: 13px;
+  }
+
+  .msg {
+    max-width: 92%;
+  }
+}
+
+/* App header (auth controls) */
+.app-header {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 16px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--border);
+}
+
+.app-header .brand {
+  font-weight: 700;
+  font-size: 15px;
+  letter-spacing: 0.02em;
+}
+
+.app-header .auth-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* Landing (signed-out) */
+.landing {
+  min-height: calc(100vh - 56px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 32px 16px;
+  gap: 8px;
+}
+
+.landing h1 {
+  margin: 0;
+  font-size: 28px;
+}
+
+.landing p {
+  margin: 0;
+  color: var(--muted);
+}
+
