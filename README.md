@@ -12,14 +12,14 @@ A minimal real-time web chat built on Next.js 14 and Socket.IO, with [Clerk](htt
 - Join / leave system notices.
 - Per-room bounded message history so new joiners see recent context.
 - Responsive UI that works on mobile (single-column) and desktop (sidebar layout).
-- Usernames are derived from the authenticated Clerk identity (not a self-declared text input), so they are not trivially spoofable.
+- Usernames are derived from the authenticated Clerk identity server-side on the WebSocket handshake, not from client-supplied payloads, so users cannot impersonate each other even with a hand-rolled Socket.IO client.
 - Single process, single port: one Node service handles both the Next.js UI and the WebSocket layer.
 - Health endpoint at `/healthz` for Render health checks.
 
 ## Tech stack
 
 - **Next.js 14** (App Router) + **TypeScript** + **React 18** for the UI.
-- **Clerk** (`@clerk/nextjs`) for auth. `ClerkProvider` wraps the tree in `app/layout.tsx`; `<Show when="signed-in">` / `<Show when="signed-out">` gates the chat.
+- **Clerk** (`@clerk/nextjs`) for auth. `ClerkProvider` wraps the tree in `app/layout.tsx`; the chat page is an async server component that gates on `auth()` from `@clerk/nextjs/server`, and the Socket.IO handshake is authenticated against the Clerk session server-side so usernames cannot be spoofed.
 - **Socket.IO 4** for the realtime layer.
 - **Custom Node server** (`server.js`) that boots Next.js via `next({ dev }).prepare()` and attaches Socket.IO to the same `http.Server`. This single-server wrapper is required because Next.js does not ship a built-in WebSocket entrypoint; attaching `io` to Next's HTTP server is the simplest way to keep both the app and the Socket.IO endpoint on one port and one origin (no CORS, no second service on Render).
 
@@ -113,9 +113,10 @@ If you prefer to click through the UI yourself:
 
 ## Architecture
 
-- **Next.js renders the UI.** `app/layout.tsx` is the root layout; it places `<ClerkProvider>` inside `<body>` and renders the auth header (Sign in / Sign up / UserButton). `app/page.tsx` is a server component whose only job is the signed-in/out gate via `<Show>`. The chat itself lives in `app/chat-client.tsx` (a `'use client'` component) and reads the username from Clerk's `useUser()` hook.
-- **`server.js`** is a custom Node entrypoint. It boots Next via `next({ dev }).prepare()`, creates an `http.Server` that delegates all HTTP requests to Next's request handler, and attaches Socket.IO to the same server so WebSocket upgrades and page loads share one port.
-- **`proxy.ts`** holds `clerkMiddleware()` (the filename `proxy.ts` is required by the Clerk-Next.js steering). **`middleware.ts`** is a one-line re-export of `./proxy` so Next.js actually auto-registers the middleware (Next only picks up the file literally named `middleware.ts`/`.js`).
+- **Next.js renders the UI.** `app/layout.tsx` is the root layout; it places `<ClerkProvider>` inside `<body>` and renders the auth header (Sign in / Sign up / UserButton). `app/page.tsx` is an async server component that calls `auth()` from `@clerk/nextjs/server` and returns either a landing section for signed-out visitors or the `<Chat />` client component for signed-in ones, so unauthenticated users do not receive the chat JavaScript at all. The chat itself lives in `app/chat-client.tsx` (a `'use client'` component) and reads the display name from Clerk's `useUser()` hook for self-bubble styling only (the authoritative username is the one the server attaches to the socket).
+- **`server.js`** is a custom Node entrypoint. It boots Next via `next({ dev }).prepare()`, creates an `http.Server` that delegates all HTTP requests to Next's request handler, and attaches Socket.IO to the same server so WebSocket upgrades and page loads share one port. Before any chat handlers run it installs an `io.use()` middleware from `server/auth.js` that authenticates each handshake against Clerk, because WebSocket upgrades bypass Next.js's middleware pipeline and therefore `clerkMiddleware()` does not run on them.
+- **`server/auth.js`** converts the incoming upgrade request's headers into a Fetch-style `Request` and calls `clerkClient().authenticateRequest()`. If the request is signed in, the resolved `userId` and display name are attached to `socket.data`; if not, the socket is rejected with an `unauthorized` error. `server/chat.js` then trusts only `socket.data.username` for outbound messages, so `chat:join` payloads from the client cannot spoof identities.
+- **`proxy.ts`** holds `clerkMiddleware()` (the filename `proxy.ts` is required by the Clerk-Next.js steering). **`middleware.ts`** re-exports the default from `./proxy` so Next.js auto-registers the middleware, and declares the `matcher` config as a literal object locally so Next's build-time static middleware-config extraction sees it directly.
 - **`server/chat.js`** owns the Socket.IO event handlers and in-memory room state.
 
 ### File layout
@@ -127,10 +128,11 @@ webchat/
   next.config.mjs         # Next.js config.
   tsconfig.json
   proxy.ts                # clerkMiddleware() (per Clerk-Next.js steering).
-  middleware.ts           # re-exports from ./proxy so Next.js registers it.
-  server.js               # custom Node server: boots Next + attaches Socket.IO.
+  middleware.ts           # re-exports default from ./proxy and declares the matcher config locally so Next.js picks them both up.
+  server.js               # custom Node server: boots Next + attaches Socket.IO, installs Clerk socket-auth middleware.
   server/
     chat.js               # room state + Socket.IO event handlers (attachChat(io)).
+    auth.js               # Clerk-based io.use() middleware: authenticates each WS handshake and attaches socket.data.username.
   app/
     layout.tsx            # ClerkProvider inside <body>; header with Show/SignIn/SignUp/UserButton.
     page.tsx              # server component: gates chat behind <Show when="signed-in">.
@@ -172,6 +174,7 @@ All configuration is environment variables. Render sets `PORT` for you.
 | ------------------------------------- | -------- | ------- | ------------------------------------------------------------------------ |
 | `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`   | yes      | --      | Clerk publishable key (`pk_...`). Safe to expose to the browser.         |
 | `CLERK_SECRET_KEY`                    | yes      | --      | Clerk secret key (`sk_...`). Server-only; never ship to the client.      |
+| `PUBLIC_ORIGIN`                       | no       | --      | Public origin (e.g. `https://webchat.onrender.com`). When set, Socket.IO only accepts WebSocket connections from this origin. Leave unset for same-origin-only (Socket.IO default). |
 | `PORT`                                | no       | `3000`  | HTTP port. Render provides this; do not hardcode it.                     |
 | `MESSAGE_HISTORY_LIMIT`               | no       | `100`   | Max messages retained per room in memory, and replayed to new joiners.   |
 | `NODE_VERSION`                        | no       | `20`    | Read by Render from `render.yaml` to pin the Node runtime used at build. |

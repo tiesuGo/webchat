@@ -162,14 +162,22 @@ export default function Chat() {
       }
     );
 
-    socket.emit('chat:join', { username, room });
+    socket.emit('chat:join', { room });
 
     return () => {
       socket.removeAllListeners();
       socket.disconnect();
       socketRef.current = null;
     };
-  }, [joined, username, room]);
+    // `username` is intentionally excluded from the dep array: the server
+    // derives the authenticated username from the Clerk session on the
+    // handshake, and the client only needs a stable value for self-bubble
+    // styling, which it reads from usernameRef.current in handlers. Including
+    // `username` here would tear down and rebuild the socket whenever Clerk's
+    // useUser() returns a new user-object identity (token refresh, profile
+    // edit), causing a disconnect / rejoin flicker mid-conversation.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [joined, room]);
 
   const sendTyping = (isTyping: boolean) => {
     const socket = socketRef.current;

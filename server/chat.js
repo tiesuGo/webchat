@@ -31,11 +31,13 @@ function attachChat(io) {
   io.on('connection', (socket) => {
     socket.on('chat:join', (payload) => {
       const raw = payload || {};
-      const username = clean(raw.username, MAX_USERNAME_LEN);
+      // Username is set by the Clerk socket auth middleware in server/auth.js
+      // from the verified session. We deliberately ignore payload.username so
+      // clients cannot spoof identities over the WebSocket.
+      const username = clean(socket.data.username, MAX_USERNAME_LEN);
       const roomName = clean(raw.room, MAX_ROOM_LEN);
       if (!username || !roomName) return;
 
-      socket.data.username = username;
       socket.data.room = roomName;
       socket.join(roomName);
 

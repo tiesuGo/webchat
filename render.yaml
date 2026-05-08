@@ -17,3 +17,5 @@ services:
         sync: false
       - key: CLERK_SECRET_KEY
         sync: false
+      - key: PUBLIC_ORIGIN
+        sync: false

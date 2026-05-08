@@ -1,18 +1,17 @@
-import { Show } from '@clerk/nextjs';
+import { auth } from '@clerk/nextjs/server';
 import Chat from './chat-client';
 
-export default function Page() {
-  return (
-    <>
-      <Show when="signed-out">
-        <section className="landing">
-          <h1>webchat</h1>
-          <p>Sign in or sign up to start chatting.</p>
-        </section>
-      </Show>
-      <Show when="signed-in">
-        <Chat />
-      </Show>
-    </>
-  );
+export default async function Page() {
+  const { userId } = await auth();
+
+  if (!userId) {
+    return (
+      <section className="landing">
+        <h1>webchat</h1>
+        <p>Sign in or sign up to start chatting.</p>
+      </section>
+    );
+  }
+
+  return <Chat />;
 }
