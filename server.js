@@ -5,22 +5,25 @@ const { parse } = require('url');
 const next = require('next');
 const { Server } = require('socket.io');
 const { attachChat } = require('./server/chat');
-const { clerkSocketAuth } = require('./server/auth');
+const { clerkSocketAuth, parseAllowedOrigins } = require('./server/auth');
 
 const dev = process.env.NODE_ENV !== 'production';
 const port = parseInt(process.env.PORT || '3000', 10);
 
-// Lock Socket.IO's CORS down to the public origin if one is configured.
+// Lock Socket.IO's CORS down to the public origin(s) if any are configured.
 // The browser client opens `io({ path: '/socket.io' })` against its own
-// origin, so same-origin traffic does not need permissive CORS. Leaving
-// PUBLIC_ORIGIN unset falls back to Socket.IO's default, which does not
-// set Access-Control-Allow-Origin (effectively same-origin only).
+// origin, so same-origin traffic does not need permissive CORS. PUBLIC_ORIGIN
+// accepts either a single origin or a comma-separated allowlist (e.g. a
+// Render default URL plus a custom domain). If the list is empty, no cors
+// option is set and Socket.IO falls back to its default (no
+// Access-Control-Allow-Origin, effectively same-origin only).
 function buildSocketOptions() {
-  const publicOrigin = process.env.PUBLIC_ORIGIN;
-  if (publicOrigin && publicOrigin.trim()) {
-    return { cors: { origin: publicOrigin.trim(), credentials: true } };
+  const origins = parseAllowedOrigins(process.env.PUBLIC_ORIGIN);
+  if (origins.length === 0) return {};
+  if (origins.length === 1) {
+    return { cors: { origin: origins[0], credentials: true } };
   }
-  return {};
+  return { cors: { origin: origins, credentials: true } };
 }
 
 const app = next({ dev });

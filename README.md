@@ -148,7 +148,7 @@ State lives in process memory only. `rooms` is a `Map<roomName, { users: Map<soc
 
 Client -> server:
 
-- `chat:join` `{ username, room }` -- join a room. Server trims/caps both fields, joins the socket room, replies with `chat:history`, then broadcasts `chat:system` and `chat:users` to the room.
+- `chat:join` `{ room }` -- join a room. The username is derived server-side from the authenticated Clerk session (any `username` field sent by the client is ignored). Server trims/caps the room name, joins the socket room, replies with `chat:history`, then broadcasts `chat:system` and `chat:users` to the room.
 - `chat:message` `{ text }` -- send a message to the current room. Server stamps it with `user` and `ts`, appends to bounded history, and broadcasts `chat:message` to everyone in the room.
 - `chat:typing` `{ isTyping }` -- relayed to everyone else in the room as `chat:typing` `{ user, isTyping }`.
 
@@ -174,7 +174,7 @@ All configuration is environment variables. Render sets `PORT` for you.
 | ------------------------------------- | -------- | ------- | ------------------------------------------------------------------------ |
 | `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`   | yes      | --      | Clerk publishable key (`pk_...`). Safe to expose to the browser.         |
 | `CLERK_SECRET_KEY`                    | yes      | --      | Clerk secret key (`sk_...`). Server-only; never ship to the client.      |
-| `PUBLIC_ORIGIN`                       | no       | --      | Public origin (e.g. `https://webchat.onrender.com`). When set, Socket.IO only accepts WebSocket connections from this origin. Leave unset for same-origin-only (Socket.IO default). |
+| `PUBLIC_ORIGIN`                       | no       | --      | Public origin allowlist. Accepts a single origin (e.g. `https://webchat.onrender.com`) or a comma-separated list (e.g. `https://webchat.onrender.com,https://chat.example.com`). When set, the list is used both as Socket.IO's CORS allowlist and as Clerk's `authorizedParties` on the WebSocket handshake, and WS upgrades from an `Origin` header not in the list are rejected. Leave unset for same-origin-only (Socket.IO default). |
 | `PORT`                                | no       | `3000`  | HTTP port. Render provides this; do not hardcode it.                     |
 | `MESSAGE_HISTORY_LIMIT`               | no       | `100`   | Max messages retained per room in memory, and replayed to new joiners.   |
 | `NODE_VERSION`                        | no       | `20`    | Read by Render from `render.yaml` to pin the Node runtime used at build. |
